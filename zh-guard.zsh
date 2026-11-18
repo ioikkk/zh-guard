@@ -9,6 +9,9 @@ typeset -gA _guard_map=(
   '‘' "'"   '’' "'"   '　' ' '  '～' '~'  '｜' '|'  '＆' '&'
 )
 
+# 这个名字电脑认不认得:外部命令、zsh 自带命令(cd/export…)、别名、函数都算
+_guard_known() { (( ${+commands[$1]} || ${+builtins[$1]} || ${+aliases[$1]} || ${+functions[$1]} )) }
+
 # ② 检查:一个字一个字往后看,查到中文符号就记下来
 _guard_check() {
   local line=$1 i ch q=''
@@ -29,6 +32,18 @@ _guard_check() {
       fi
     fi
   done
+  # Mac 的硬盘不分大小写:打 CD 会跑去执行 /usr/bin/cd,不报错,但你根本没换文件夹
+  local -a words=( ${(z)line} ); local w=${words[1]}
+  # 你自己定义过叫这个名字的别名/函数,就是你想要的,不拦
+  if [[ -n $w && $w != ${(L)w} ]] && (( ${+builtins[${(L)w}]} )) && ! _guard_known $w; then
+    if (( ${+commands[${(L)w}]} )); then
+      # 不是每台 Mac 都不分大小写,所以说"有些 Mac"
+      local what='也不会真的起作用'; [[ ${(L)w} == cd ]] && what='并不会切换目录'
+      _guard_msg+="[中文守卫] 「$w」要写成小写的「${(L)w}」。有些 Mac 上大写的 $w 可能不会报错,但$what~"$'\n'
+    else
+      _guard_msg+="[中文守卫] 「$w」要写成小写的「${(L)w}」,命令一般全是小写~"$'\n'
+    fi
+  fi
   [[ -z $_guard_msg ]]   # 没找到问题 = 放行
 }
 
@@ -53,12 +68,12 @@ command_not_found_handler() {
   # 只说真的出现了的那种错
   [[ $cmd == *[A-Z]* ]] && why+="命令一般全是小写;"
   [[ $cmd == *1* ]] && why+="数字 1 和小写字母 l 长得很像;"
-  if [[ $guess != $cmd ]] && (( ${+commands[$guess]} )); then
+  if [[ $guess != $cmd ]] && _guard_known $guess; then
     print -u2 "   是不是想打「$guess」?${why%;}~"
-  elif [[ $bare != $cmd && -n $bare ]] && (( ${+commands[$bare]} )); then
+  elif [[ $bare != $cmd && -n $bare ]] && _guard_known $bare; then
     print -u2 "   是不是想打「$bare」?命令里多了「${cmd//[^[:punct:]]/}」这样的符号${why:+;${why%;}}~"
   fi
-  for p in cd ls pwd cat mkdir; do
+  for p in cd ls cat; do
     rest=${cmd#$p}
     # 拆开以后,后半截在这里真有这个文件或文件夹,才提示(catalog 不会被拆成 cat alog)
     if [[ $cmd == ${p}?* && -e ${rest/#\~/$HOME} ]]; then
