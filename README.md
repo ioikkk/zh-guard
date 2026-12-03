@@ -26,19 +26,68 @@
 
 ## 安装
 
-下载 `zh-guard.zsh`，在终端里运行：
+两种方式，任选一种（Homebrew tap 尚未发布，暂不提供 brew 安装）。
 
+### 一键脚本
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ioikkk/zh-guard/main/install.sh | sh
 ```
-source 你放的位置/zh-guard.zsh
+
+它会：把文件放进 `~/.zh-guard/`，往 `~/.zshrc` 追加 source 行（加过就不重复），然后提示你重开终端。
+
+### 手动
+
+下载本仓库，在终端里运行：
+
+```sh
+source /你的路径/zh-guard.zsh
 ```
 
 想每次打开终端都自动开启，把这一行加进 `~/.zshrc` 的最后。
+
+### oh-my-zsh / antigen / zinit
+
+仓库里带 `zh-guard.plugin.zsh`，可以直接当插件加载。
+
+## 接 AI（可选）
+
+默认只跑规则，不花钱。打开 AI 后，每次 `zz` 会按五段解释：哪里错了、这个命令本来是什么、怎么用、为什么这么用、安全边界——它是个终端学习助手，不是只给一句正确答案的翻译器。
+
+三种后端任选：
+
+| 后端 | 用什么 | 成本 |
+|---|---|---|
+| `api` | 你自己的 API key（OpenAI 兼容） | 按量 |
+| `local` | 本地 Ollama（通路已验证；0.5B 质量偏弱，建议 1.5B 以上） | 免费、慢 |
+| `cli` | 官方 CLI（claude / codex / gemini）；codex 需加 `--skip-git-repo-check`，并建议加 `--sandbox read-only` | 吃你的订阅额度 |
+
+配置：
+
+```sh
+zg setup
+```
+
+使用：
+
+```sh
+zz        # 解释最近一条失败的命令
+```
+
+* 只在你说 `zz` 时才调用，不会自动发。
+* 发出去前会遮掉 `password=`、`token=`、`Bearer`、`sk-` 这类内容。
+* `api` 和 `local` 需要 `jq`。
+* 每次解释会记进 `~/.zh-guard/notebook.md`（学习本）。
+
+## 卸载
+
+跑 `install.sh --uninstall` 会清掉 `~/.zshrc` 里那行，并保留你的 `notebook.md` 学习记录和 `config.zsh` 配置；想彻底删干净，再手动删 `~/.zh-guard/`。
 
 ## 已知限制
 
 * 文件名中包含守卫所检查的全角标点或全角空格时，可能被当作输入错误拦截，比如 `ls 报告（最终）.pdf`；可用英文引号包住文件名来避免检查：`ls "报告（最终）.pdf"`。
 * 漏空格的提示目前只针对 `cd`、`ls`、`cat`，并且只在后半截是当前文件夹里已有的文件或文件夹时才提示。
-* 会接管 zsh 的回车（`accept-line`）和「命令找不到」的处理（`command_not_found_handler`），可能和其他改了这两处的插件冲突。
+* 会接管 zsh 的回车（`accept-line`）和「命令找不到」的处理（`command_not_found_handler`），可能和其他改了这两处的插件冲突。回车那处已改成链式包裹，不再直接顶掉原来的。
 * 只支持 zsh。
 
 ## 项目背景
