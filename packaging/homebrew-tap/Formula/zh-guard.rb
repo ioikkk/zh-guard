@@ -1,7 +1,7 @@
 class ZhGuard < Formula
   desc "中文终端输入守卫：回车前提示全角标点、1/l 混淆和漏空格"
   homepage "https://github.com/ioikkk/zh-guard"
-  url "https://github.com/ioikkk/zh-guard/archive/refs/tags/v0.1.1.tar.gz"
+  url "https://github.com/ioikkk/zh-guard/archive/refs/tags/v0.1.2.tar.gz"
   sha256 "REPLACE_WITH_RELEASE_SHA256"
   license "MIT"
 

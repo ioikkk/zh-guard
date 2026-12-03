@@ -58,3 +58,14 @@ mock 服务：`python3 mock_ai.py`，监听 `127.0.0.1:8790`，同时响应 `/v1
 ## 结论
 
 规则层、回车拦截、cli（codex）与 api（Kimi）均已真实验证；local 通路已真实验证，但 0.5B 质量不足，未达可用标准。
+
+## 七、v0.1.2 分发修复验收（2026-12-04）
+
+- **缺陷**：v0.1.1 的 `install.sh` 未复制 `zh-guard-ai.zsh`，脚本安装后 AI 层静默缺失（`zh-guard.zsh` 只在文件存在时才加载它）。
+- **候选包安装**（排除 `.git` 打包，隔离 HOME）：三个脚本齐全——`zh-guard.zsh`、`zh-guard.plugin.zsh`、`zh-guard-ai.zsh`。
+- **交互式 zsh**（`zsh -i`，`INTERACTIVE=yes`）：`zg`、`zz` 均为函数；`zg setup` 成功写入配置；`zz` 真实调用并写入学习本。
+- **真实解释质量**：Kimi api 五段正常；local（Qwen2.5-0.5B）仍不合格（把 `ls9` 说成"缺少一个点"）。
+- **升级**：v0.1.1 安装后仅 2 个脚本；用 v0.1.2 覆盖后三个脚本齐全，原 `notebook.md` 保留，`.zshrc` 仍只有 1 条 source。
+- **重复安装**：`.zshrc` 仍 1 条。
+- **卸载**：仅保留 `notebook.md`，source 行清零，原 `.zshrc` 不变。
+- **限制**：隔离 HOME 中 codex cli 不可用（凭据在 `~/.codex`，隔离后 401），故真实解释用 Kimi api 验收。

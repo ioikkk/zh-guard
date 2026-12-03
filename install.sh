@@ -2,7 +2,7 @@
 set -eu
 
 REPO="https://github.com/ioikkk/zh-guard"
-TAG="v0.1.1"
+TAG="v0.1.2"
 DEST="${ZH_GUARD_DIR:-$HOME/.zh-guard}"
 RC="${ZDOTDIR:-$HOME}/.zshrc"
 
@@ -47,6 +47,7 @@ fi
 mkdir -p "$DEST"
 cp "$src/zh-guard.zsh" "$DEST/zh-guard.zsh"
 [ -f "$src/zh-guard.plugin.zsh" ] && cp "$src/zh-guard.plugin.zsh" "$DEST/zh-guard.plugin.zsh" || true
+[ -f "$src/zh-guard-ai.zsh" ] && cp "$src/zh-guard-ai.zsh" "$DEST/zh-guard-ai.zsh" || true
 
 if [ -f "$RC" ] && grep -Fq "$DEST/zh-guard.zsh" "$RC"; then
   say "~/.zshrc 里已经有 source 行，跳过。"

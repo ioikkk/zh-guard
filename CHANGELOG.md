@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.2
+
+* 修复：`install.sh` 没有复制 `zh-guard-ai.zsh`，脚本安装的用户拿不到 `zg setup` / `zz`（AI 层静默缺失）。
+* 安装后三个脚本齐全：`zh-guard.zsh`、`zh-guard.plugin.zsh`、`zh-guard-ai.zsh`。
+
 ## v0.1.1
 
 * 新增 AI 解释层（可选），三种后端：`api` / `local`(Ollama) / `cli`(官方 CLI，吃订阅额度)。
