@@ -109,7 +109,7 @@ def assess(out: str, log: str, tmp: str, mode: str, marker: str, expected: str =
         "warning": has_warn,
         "marker_exists": executed,
         "preexec_hit": preexec_hit,
-        "content_ok": (content == expected) if expected is not None else None,
+        "content_ok": (content == expected) if (expected is not None and executed) else None,
     }
     if mode == "allow":
         ok = (not has_warn) and executed and preexec_hit and (expected is None or content == expected)
@@ -185,17 +185,22 @@ def main() -> int:
     print(f"INTERACTIVE TOTAL  PASS={passed}  FAIL={failed}")
 
     # 反向对照 A：仅回显未执行（accept-line 被 noop 顶掉）
-    neg_a = next(c for c in cases if c["id"] == "I1")
+    neg_a = next(c for c in cases if c["id"] == "I5")
     shim_noop = (
         "_neg_noop() { zle -M 'NEG: accept-line suppressed'; BUFFER=''; }\n"
         "zle -N accept-line _neg_noop\n"
     )
     out, log, tmp = run_session(neg_a["cmd"], extra_after_source=shim_noop)
     ok_a, detail_a = assess(out, log, tmp, "allow", neg_a["marker"], neg_a["expected"])
-    echoed = "out_i1" in out
+    echoed = neg_a["expected"] in out
+    noop_seen = "NEG: accept-line suppressed" in out
     cleanup(tmp)
-    neg_a_pass = (not ok_a) and (not detail_a["marker_exists"]) and echoed
-    print(("PASS" if neg_a_pass else "FAIL") + f"  NEG-A 仅回显未执行  echoed={echoed} detected_as_executed={ok_a} {detail_a}")
+    neg_a_pass = (
+        noop_seen and echoed and not detail_a["warning"]
+        and not detail_a["marker_exists"] and not detail_a["preexec_hit"]
+        and not ok_a
+    )
+    print(("PASS" if neg_a_pass else "FAIL") + f"  NEG-A 仅回显未执行  echoed={echoed} noop_seen={noop_seen} allow_ok={ok_a} {detail_a}")
 
     # 反向对照 B：打印 [中文守卫] 警告后仍然执行（accept-line 被改成 warn + .accept-line）
     neg_b = next(c for c in cases if c["id"] == "I2")
@@ -206,8 +211,11 @@ def main() -> int:
     out, log, tmp = run_session(neg_b["cmd"], extra_after_source=shim_warn_run)
     ok_b, detail_b = assess(out, log, tmp, "block", neg_b["marker"])
     cleanup(tmp)
-    neg_b_pass = (not ok_b) and detail_b["marker_exists"] and detail_b["warning"]
-    print(("PASS" if neg_b_pass else "FAIL") + f"  NEG-B 警告后仍执行  detected_as_blocked={ok_b} {detail_b}")
+    neg_b_pass = (
+        detail_b["warning"] and detail_b["marker_exists"]
+        and detail_b["preexec_hit"] and not ok_b
+    )
+    print(("PASS" if neg_b_pass else "FAIL") + f"  NEG-B 警告后仍执行  block_ok={ok_b} {detail_b}")
 
     negative_pass = int(neg_a_pass) + int(neg_b_pass)
     negative_fail = 2 - negative_pass

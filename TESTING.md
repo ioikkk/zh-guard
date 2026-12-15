@@ -31,7 +31,7 @@
 
 | 后端 | 真实服务状态 | 验证方式 | 结果 |
 |---|---|---|---|
-| `cli` | `codex exec` 真实调用成功（需加 `--skip-git-repo-check`）；`claude` 仍 401（OAuth 过期） | `echo` 验参数 + 真实 `codex exec` | 通过（真实回复“嗨，小郭，我在。”；`zz` 成功解释 `ls9` 并写入 notebook.md；五段提示词下输出五段，与 Kimi 一致） |
+| `cli` | `codex exec` 真实调用成功（需加 `--skip-git-repo-check`）；`claude` 仍 401（OAuth 过期） | `echo` 验参数 + 真实 `codex exec` | 通过（真实回复中文问候；`zz` 成功解释 `ls9` 并写入 notebook.md；五段提示词下输出五段，与 Kimi 一致） |
 | `api` | Kimi Code（`https://api.kimi.com/coding/v1`，模型 `kimi-for-coding`） | 本地 mock + 真实 Kimi 调用 | 通过（mock 返回 `MOCK_API_OK`；真实调用按五段解释 `ls9`） |
 | `local` | Qwen2.5-0.5B-Instruct（GGUF q4_k_m，自 ModelScope 下载后 `ollama create qwen05`） | 真实调用 `zz` → `/api/generate` | **通路通过**（五段完整、学习本写入）；**质量不足**（0.5B 解释错误） |
 
@@ -73,7 +73,7 @@ mock 服务：`python3 mock_ai.py`，监听 `127.0.0.1:8790`，同时响应 `/v1
 
 ## 八、v0.1.3 引号与转义修复候选验证（2026-12-15）
 
-> 本地候选变更，尚未发布。基线 commit：`46713eb`。
+> v0.1.3 候选变更（分支 `v0.1.3-candidate`，未合并 `main`，尚未发布）。基线 commit：`46713eb`。
 > 环境：macOS，zsh 5.9（arm64-apple-darwin25.0）。
 
 ### 缺陷与根因
@@ -112,7 +112,7 @@ python3 tests/interactive_smoke.py
 
 做法：真实伪终端里启动 `zsh -d -i`，ZDOTDIR 的 `.zshrc` 直接 source 仓库里的 `zh-guard.zsh`（含首行 `[[ -o interactive ]] || return 0`），模拟输入并回车。
 
-执行证据（Gio 交叉审查指出旧版「检查期望字符串是否出现在屏幕输出」会把终端回显当成执行成功，且只凭 `[中文守卫]` 不能证明未执行；已按以下方式重写测试，产品逻辑未改）：
+执行证据（独立交叉审查指出旧版「检查期望字符串是否出现在屏幕输出」会把终端回显当成执行成功，且只凭 `[中文守卫]` 不能证明未执行；已按以下方式重写测试，产品逻辑未改）：
 
 - 每个用例的独立标记文件：由命令本身写入 `$ZG_TEST_DIR/out_iN`；
 - 测试专用 `preexec` 钩子：把真正执行的命令行追加到 `$ZG_TEST_LOG`；
@@ -132,8 +132,10 @@ python3 tests/interactive_smoke.py
 
 反向对照（证明测试能识别两类假阳性，不依赖真实守卫的缺陷）：
 
-- **NEG-A 仅回显未执行**：临时把 `accept-line` 换成立即清空缓冲的 noop；终端回显含命令文本，但标记文件不存在、preexec 未命中 → 判定为「未执行」（PASS 表示测试识别到了）。
-- **NEG-B 警告后仍执行**：临时把 `accept-line` 改成打印伪造 `[中文守卫]` 警告后继续调用 `.accept-line`；警告出现但标记文件存在、preexec 命中 → 判定为「已执行」（PASS 表示测试识别到了）。
+- **NEG-A 仅回显未执行**：用 I5 复现旧版的回显假阳性（命令文本里就含期望文本 `a　b`）。临时把 `accept-line` 换成 noop：打印 `NEG: accept-line suppressed` 并清空缓冲。要求同时确认：noop 消息出现（模拟钩子确实运行）、终端回显含 `a　b`、无 `[中文守卫]` 警告、标记文件不存在、preexec 未命中，且正式放行判定（`assess(..., "allow")`）失败。任意一项不满足，NEG-A 即为 FAIL。
+- **NEG-B 警告后仍执行**：用 I2，临时把 `accept-line` 改成打印伪造 `[中文守卫]` 警告后继续调用 `.accept-line`。要求同时确认：警告出现、标记文件存在、preexec 命中，且正式拦截判定（`assess(..., "block")`）失败。任意一项不满足，NEG-B 即为 FAIL。
+
+对照自检（临时副本，不改仓库）：向 NEG-A 注入虚假 preexec 日志（使 `preexec_hit=True`），并清空 NEG-B 的执行日志（使 `preexec_hit=False`）后重跑，两条反向对照都必须 FAIL，测试进程退出码非零（实测 NEGATIVE CONTROLS TOTAL PASS=0 FAIL=2，退出码 1）。这说明两条对照的判定确实依赖执行证据，而不是只要开关被替换就通过。
 
 这项验证的是真实 `accept-line` 钩子，不只是调用 `_guard_check`；本轮只改测试代码，`zh-guard.zsh` 产品逻辑未动。
 
@@ -143,10 +145,11 @@ python3 tests/interactive_smoke.py
 - ANSI-C 引号 `$'...'`：`echo $'a\'　b'` 仍误报（转义单引号被当成闭合）。
 - heredoc：`cat <<EOF` 的正文会被按命令检查，正文里的全角空格会误报（按行检查，不识别 heredoc）。
 - 反引号命令替换：未单独实测；静态推断与嵌套命令替换同类，进入 backlog。
+- 测试固定等待时间：`run_session` 启动后等 1.0s、回车后等 1.5s；慢机器上可能误报 FAIL（不会造成假通过）。后续可改为轮询式等待。
 
-这些都涉及 shell 词法分析，本轮不扩展解析器，后续单独立项。
+前四条涉及 shell 词法分析，本轮不扩展解析器，后续单独立项；固定等待时间同样进入 backlog。
 
 ### 本轮边界
 
-- 只做本地候选变更：未推送、未合并、未打 tag、未发布。
+- 只推送到候选分支 `v0.1.3-candidate`：未合并回 `main`、未打 tag、未发布。
 - `install.sh` 的 `TAG` 仍为 `v0.1.2`，发布时再切 `v0.1.3`。
