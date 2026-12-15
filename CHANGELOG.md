@@ -3,7 +3,7 @@
 ## v0.1.3
 
 * 修复：`_guard_check` 引号状态机不处理反斜杠转义——双引号内 `\"` 提前闭合引号导致后续全角字符误报；引号外 `\"` / `\'` 被当成开引号导致全角字符漏报。
-* 新增：`tests/run_guard_tests.zsh` 规则层回归（原有 4 条 + 本轮 32 条转义用例，共 36 条）；`tests/interactive_smoke.py` 真实交互式 zsh 回车拦截冒烟（6 条）。
+* 新增：`tests/run_guard_tests.zsh` 规则层回归（原有 4 条 + 本轮 32 条转义用例，共 36 条）；`tests/interactive_smoke.py` 真实交互式 zsh 回车拦截冒烟（6 条 + 2 条反向对照，用独立标记文件和 preexec 证据判定执行）。
 * 已知限制（进入 backlog，本轮不扩展解析器）：嵌套命令替换 `$(...)`、ANSI-C 引号 `$'...'`、heredoc、反引号命令替换。详见 README / TESTING。
 
 ## v0.1.2

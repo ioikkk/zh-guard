@@ -112,12 +112,30 @@ python3 tests/interactive_smoke.py
 
 做法：真实伪终端里启动 `zsh -d -i`，ZDOTDIR 的 `.zshrc` 直接 source 仓库里的 `zh-guard.zsh`（含首行 `[[ -o interactive ]] || return 0`），模拟输入并回车。
 
-结果：**INTERACTIVE TOTAL PASS=6 FAIL=0**
+执行证据（Gio 交叉审查指出旧版「检查期望字符串是否出现在屏幕输出」会把终端回显当成执行成功，且只凭 `[中文守卫]` 不能证明未执行；已按以下方式重写测试，产品逻辑未改）：
 
-- 放行并执行：`echo "a\"　b"`（输出 `a"　b`）、`echo "a　b"`、`echo 'a　b'`。
-- 停在回车前并显示 `[中文守卫]`：`echo "a\"b"　c`、`echo，hi`、`echo \"　\"`。
+- 每个用例的独立标记文件：由命令本身写入 `$ZG_TEST_DIR/out_iN`；
+- 测试专用 `preexec` 钩子：把真正执行的命令行追加到 `$ZG_TEST_LOG`；
+- 放行 = 屏幕无 `[中文守卫]` + 标记文件存在且内容正确 + preexec 日志含该命令；
+- 拦截 = 屏幕有 `[中文守卫]` + 标记文件不存在 + preexec 日志不含该命令。
 
-这项验证的是真实 `accept-line` 钩子，不只是调用 `_guard_check`。
+结果：**INTERACTIVE TOTAL PASS=6 FAIL=0**；另加 **2 条反向对照 PASS=2 FAIL=0**。
+
+| 用例 | 输入（命令写入标记文件） | 判定依据 | 结果 |
+|---|---|---|---|
+| I1 | `printf '%s' "a\"　b" > "$ZG_TEST_DIR/out_i1"` | 放行：无警告、标记存在且内容为 `a"　b`、preexec 命中 | PASS |
+| I2 | `printf '%s' "a\"b"　c > "$ZG_TEST_DIR/out_i2"` | 拦截：有 `[中文守卫]`、标记不存在、preexec 未命中 | PASS |
+| I3 | `: > "$ZG_TEST_DIR/out_i3" ; echo，hi` | 拦截：有 `[中文守卫]`、标记不存在、preexec 未命中 | PASS |
+| I4 | `: > "$ZG_TEST_DIR/out_i4" ; echo \"　\"` | 拦截：有 `[中文守卫]`、标记不存在、preexec 未命中 | PASS |
+| I5 | `printf '%s' "a　b" > "$ZG_TEST_DIR/out_i5"` | 放行：无警告、标记存在且内容为 `a　b`、preexec 命中 | PASS |
+| I6 | `printf '%s' 'a　b' > "$ZG_TEST_DIR/out_i6"` | 放行：无警告、标记存在且内容为 `a　b`、preexec 命中 | PASS |
+
+反向对照（证明测试能识别两类假阳性，不依赖真实守卫的缺陷）：
+
+- **NEG-A 仅回显未执行**：临时把 `accept-line` 换成立即清空缓冲的 noop；终端回显含命令文本，但标记文件不存在、preexec 未命中 → 判定为「未执行」（PASS 表示测试识别到了）。
+- **NEG-B 警告后仍执行**：临时把 `accept-line` 改成打印伪造 `[中文守卫]` 警告后继续调用 `.accept-line`；警告出现但标记文件存在、preexec 命中 → 判定为「已执行」（PASS 表示测试识别到了）。
+
+这项验证的是真实 `accept-line` 钩子，不只是调用 `_guard_check`；本轮只改测试代码，`zh-guard.zsh` 产品逻辑未动。
 
 ### 已知限制 / backlog（本轮不扩展解析器）
 
