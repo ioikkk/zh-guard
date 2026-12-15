@@ -2,7 +2,7 @@
 set -eu
 
 REPO="https://github.com/ioikkk/zh-guard"
-TAG="v0.1.2"
+TAG="v0.1.3"
 DEST="${ZH_GUARD_DIR:-$HOME/.zh-guard}"
 RC="${ZDOTDIR:-$HOME}/.zshrc"
 

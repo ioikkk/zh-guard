@@ -17,14 +17,23 @@ _guard_known() { (( ${+commands[$1]} || ${+builtins[$1]} || ${+aliases[$1]} || $
 
 # ② 检查：一个字一个字往后看，查到中文符号就记下来
 _guard_check() {
-  local line=$1 i ch q='' before after
+  local line=$1 i ch q='' before after esc=0
   _guard_msg=''
   for (( i = 1; i <= ${#line}; i++ )); do
     ch=${line[i]}
-    # 引号里面的字是你要写进文字里的，不拦
-    if [[ -z $q && ( $ch == '"' || $ch == "'" ) ]]; then q=$ch; continue; fi
-    if [[ -n $q && $ch == $q ]]; then q=''; continue; fi
-    [[ -n $q ]] && continue
+    # 转义：引号外和双引号内，反斜杠吃掉下一个字符的语法作用；单引号内没有转义
+    if (( esc )); then
+      esc=0
+      [[ -n $q ]] && continue
+    elif [[ -n $q ]]; then
+      if [[ $q == '"' && $ch == '\' ]]; then esc=1; continue; fi
+      if [[ $ch == $q ]]; then q=''; fi
+      continue
+    elif [[ $ch == '\' ]]; then
+      esc=1; continue
+    elif [[ $ch == '"' || $ch == "'" ]]; then
+      q=$ch; continue
+    fi
     if (( ${+_guard_map[$ch]} )); then
       before=''; after=''
       (( i > 2 )) && before=${line[i-2,i-1]}
