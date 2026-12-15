@@ -71,9 +71,9 @@ mock 服务：`python3 mock_ai.py`，监听 `127.0.0.1:8790`，同时响应 `/v1
 - **限制**：隔离 HOME 中 codex cli 不可用（凭据在 `~/.codex`，隔离后 401），故真实解释用 Kimi api 验收。
 
 
-## 八、v0.1.3 引号与转义修复候选验证（2026-12-15）
+## 八、v0.1.3 引号与转义修复验证（2026-12-15）
 
-> v0.1.3 候选变更（分支 `v0.1.3-candidate`，未合并 `main`，尚未发布）。基线 commit：`46713eb`。
+> 基线 commit：`46713eb`。以下记录为候选分支阶段的测试结果；正式发布提交上的回归结果见「正式发布回归」。
 > 环境：macOS，zsh 5.9（arm64-apple-darwin25.0）。
 
 ### 缺陷与根因
@@ -149,7 +149,13 @@ python3 tests/interactive_smoke.py
 
 前四条涉及 shell 词法分析，本轮不扩展解析器，后续单独立项；固定等待时间同样进入 backlog。
 
-### 本轮边界
+### 正式发布回归（2026-12-15）
 
-- 只推送到候选分支 `v0.1.3-candidate`：未合并回 `main`、未打 tag、未发布。
-- `install.sh` 的 `TAG` 仍为 `v0.1.2`，发布时再切 `v0.1.3`。
+- 发布提交将 `install.sh` 的 `TAG` 更新为 `v0.1.3`；规则层、AI 层与交互测试逻辑未改。
+- `zsh tests/run_guard_tests.zsh` → **TOTAL PASS=36 FAIL=0**。
+- `python3 tests/interactive_smoke.py` → **INTERACTIVE TOTAL PASS=6 FAIL=0**、**NEGATIVE CONTROLS TOTAL PASS=2 FAIL=0**。
+
+### 候选阶段边界（历史记录）
+
+- 候选阶段只推送到分支 `v0.1.3-candidate`，未合并回 `main`、未打 tag、未发布。
+- 候选阶段 `install.sh` 的 `TAG` 仍为 `v0.1.2`；正式发布提交已切换为 `v0.1.3`。

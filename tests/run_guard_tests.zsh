@@ -1,5 +1,5 @@
 #!/usr/bin/env zsh
-# zh-guard 规则层回归测试：引号与转义（v0.1.3 候选）
+# zh-guard 规则层回归测试：引号与转义（v0.1.3）
 # 用法：zsh tests/run_guard_tests.zsh
 # 说明：zh-guard.zsh 首行有 interactive 守卫；非交互测试时只在临时副本里移除那一行，
 #       不改产品文件。真实交互入口另外由 tests/interactive_smoke.py 验证。
